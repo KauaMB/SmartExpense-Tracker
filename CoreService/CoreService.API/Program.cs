@@ -1,26 +1,31 @@
-using CoreService.Infrastructure; // Adicione este using no topo
+using CoreService.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// --- NOSSA LINHA MÁGICA AQUI ---
 builder.Services.AddInfrastructure(builder.Configuration);
-
-// Add services to the container.
 builder.Services.AddControllers();
-
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// Libera requisições do frontend (React Native Web / Expo) em desenvolvimento
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
-
+app.UseCors("AllowFrontend");
+app.MapControllers();
 
 app.Run();

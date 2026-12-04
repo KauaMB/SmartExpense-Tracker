@@ -17,12 +17,17 @@ public class TransactionRepository : ITransactionRepository
 
     public async Task<Transaction?> GetByIdAsync(Guid id)
     {
-        return await _context.Transactions.FindAsync(id);
+        return await _context.Transactions
+            .Include(t => t.Items)
+            .FirstOrDefaultAsync(t => t.Id == id);
     }
 
     public async Task<IEnumerable<Transaction>> GetAllAsync()
     {
-        return await _context.Transactions.ToListAsync();
+        return await _context.Transactions
+            .Include(t => t.Items)
+            .OrderByDescending(t => t.OccurredOn)
+            .ToListAsync();
     }
 
     public async Task AddAsync(Transaction transaction)
