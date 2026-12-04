@@ -4,6 +4,7 @@
     <Project Path="CoreService/CoreService.Application/CoreService.Application.csproj" />
     <Project Path="CoreService/CoreService.Domain/CoreService.Domain.csproj" />
     <Project Path="CoreService/CoreService.Infrastructure/CoreService.Infrastructure.csproj" />
+    <Project Path="CoreService/CoreService.UnitTests/CoreService.UnitTests.csproj" />
   </Folder>
   <Folder Name="/OcrService/">
     <Project Path="OcrService/FinancialApp.OcrService/FinancialApp.OcrService.csproj" />
