@@ -11,9 +11,9 @@ namespace CoreService.UnitTests;
 public class ReceiptProcessedConsumerTests
 {
     [Fact]
-    public async Task Consume_QuandoTransacaoNaoExiste_NaoDeveChamarUpdateAsync()
+    public async Task Consume_QuandoTransacaoNaoExiste_DeveCriarESalvarNovaTransacaoComItens()
     {
-        // 1. ARRANGE (Preparação)
+        // 1. ARRANGE
         var repositoryMock = Substitute.For<ITransactionRepository>();
         var loggerMock = Substitute.For<ILogger<ReceiptProcessedConsumer>>();
         var contextMock = Substitute.For<ConsumeContext<ReceiptProcessedEvent>>();
@@ -26,7 +26,7 @@ public class ReceiptProcessedConsumerTests
             DateTime.UtcNow,
             new List<TransactionItemDto>
             {
-                new("Arroz 5kg", "Alimentação", 30.00m)
+            new("Arroz 5kg", "Alimentação", 30.00m)
             }
         );
 
@@ -35,10 +35,19 @@ public class ReceiptProcessedConsumerTests
 
         var consumer = new ReceiptProcessedConsumer(repositoryMock, loggerMock);
 
-        // 2. ACT (Ação)
+        // 2. ACT
         await consumer.Consume(contextMock);
 
-        // 3. ASSERT (Verificação)
+        // 3. ASSERT
+        // Agora exigimos que o AddAsync seja chamado 1 vez com a nova transação montada
+        await repositoryMock.Received(1).AddAsync(Arg.Is<Transaction>(t =>
+            t.Id == transactionId &&
+            t.MerchantName == "Supermercado Teste" &&
+            t.TotalValue == 150.00m &&
+            t.Items.Count == 1
+        ));
+
+        // E garantimos que ele NÃO tentou dar Update em algo que acabou de nascer
         await repositoryMock.DidNotReceive().UpdateAsync(Arg.Any<Transaction>());
     }
 

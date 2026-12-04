@@ -24,23 +24,33 @@ public class ReceiptProcessedConsumer : IConsumer<ReceiptProcessedEvent>
 
         // 1. Buscar a transação original na base de dados
         var transaction = await _repository.GetByIdAsync(message.TransactionId);
+        var isNewTransaction = transaction == null;
 
-        if (transaction == null)
+        if (isNewTransaction)
         {
-            _logger.LogWarning("Transação {TransactionId} não foi encontrada. Evento ignorado.", message.TransactionId);
-            return;
+            _logger.LogInformation("Transação {TransactionId} não encontrada. Criando nova transação automaticamente.", message.TransactionId);
+
+            transaction = new Transaction
+            {
+                Id = message.TransactionId == Guid.Empty ? Guid.NewGuid() : message.TransactionId,
+                Date = DateTime.UtcNow,
+                Category = message.Items?.FirstOrDefault()?.Category ?? "Geral"
+            };
         }
 
         // 2. Atualizar os dados de cabeçalho da fatura
-        transaction.TotalValue = message.ExtractedTotal;
+        transaction!.TotalValue = message.ExtractedTotal;
         transaction.MerchantName = message.MerchantName;
 
         if (message.ExtractedDate.HasValue)
         {
-            transaction.OccurredOn = message.ExtractedDate.Value;
+            var extractedDate = message.ExtractedDate.Value;
+            transaction.OccurredOn = extractedDate.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(extractedDate, DateTimeKind.Utc)
+                : extractedDate.ToUniversalTime();
         }
 
-        // 3. Iterar sobre a lista de itens recebida (O foreach que a task pede)
+        // 3. Iterar sobre a lista de itens recebida
         if (message.Items != null && message.Items.Any())
         {
             foreach (var itemDto in message.Items)
@@ -50,20 +60,26 @@ public class ReceiptProcessedConsumer : IConsumer<ReceiptProcessedEvent>
                     Name = itemDto.Name,
                     Category = itemDto.Category,
                     Price = itemDto.Price,
-                    TransactionId = transaction.Id // Vinculamos a chave estrangeira (Foreign Key)
+                    TransactionId = transaction.Id
                 };
 
-                // Adiciona o novo produto à lista de itens desta transação específica
                 transaction.Items.Add(transactionItem);
             }
         }
 
-        // 4. Salvar as alterações e os novos itens na base de dados
-        await _repository.UpdateAsync(transaction);
+        // 4. Salvar na base de dados (Insert se for nova, Update se já existia)
+        if (isNewTransaction)
+        {
+            await _repository.AddAsync(transaction);
+        }
+        else
+        {
+            await _repository.UpdateAsync(transaction);
+        }
 
         _logger.LogInformation(
-            "Transação {TransactionId} atualizada com sucesso! {ItemCount} produtos categorizados e guardados.",
-            message.TransactionId,
+            "Transação {TransactionId} salva com sucesso! {ItemCount} produtos categorizados e guardados.",
+            transaction.Id,
             message.Items?.Count ?? 0
         );
     }
