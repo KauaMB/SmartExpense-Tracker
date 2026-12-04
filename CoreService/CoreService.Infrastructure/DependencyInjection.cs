@@ -25,7 +25,7 @@ public static class DependencyInjection
         {
 
             x.AddConsumer<ReceiptProcessedConsumer>();
-        
+
             // Define o RabbitMQ como o "transportador"
             x.UsingRabbitMq((context, cfg) =>
             {
