@@ -32,14 +32,14 @@ namespace CoreService.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<DateTime>("Date")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Establishment")
+                    b.Property<string>("MerchantName")
                         .HasColumnType("text");
+
+                    b.Property<DateTime>("OccurredOn")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("TotalValue")
                         .HasColumnType("numeric");
