@@ -3,12 +3,11 @@ using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. ADICIONE ESTA LINHA: Ensina a aplicação a usar Controllers
 builder.Services.AddControllers();
 
 builder.Services.AddHttpClient<GeminiOcrService>();
+builder.Services.AddSingleton<IImageCompressionService, ImageCompressionService>();
 
-// Adiciona o Swagger para podermos testar a API facilmente
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -33,7 +32,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// 2. ADICIONE ESTA LINHA: Mapeia as rotas para o ReceiptsController que criámos
 app.MapControllers();
 
 app.Run();
