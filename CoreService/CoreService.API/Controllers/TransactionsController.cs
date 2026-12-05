@@ -1,4 +1,5 @@
 ﻿using CoreService.Application.DTOs;
+using CoreService.Application.Services;
 using CoreService.Domain.Entities;
 using CoreService.Domain.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -10,10 +11,27 @@ namespace CoreService.API.Controllers;
 public class TransactionsController : ControllerBase
 {
     private readonly ITransactionRepository _repository;
+    private readonly ITransactionSummaryService _summaryService;
 
-    public TransactionsController(ITransactionRepository repository)
+    public TransactionsController(
+        ITransactionRepository repository,
+        ITransactionSummaryService summaryService)
     {
         _repository = repository;
+        _summaryService = summaryService;
+    }
+
+    // GET: api/transactions/summary?month=12&year=2026
+    [HttpGet("summary")]
+    public async Task<ActionResult<TransactionSummaryDto>> GetSummary(
+        [FromQuery] int? month,
+        [FromQuery] int? year)
+    {
+        if (month is < 1 or > 12)
+            return BadRequest(new { message = "O mês deve estar entre 1 e 12." });
+
+        var summary = await _summaryService.GetSummaryAsync(month, year);
+        return Ok(summary);
     }
 
     // GET: api/transactions
